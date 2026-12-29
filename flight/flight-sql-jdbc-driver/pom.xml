@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.apache.arrow</groupId>
+    <artifactId>arrow-flight</artifactId>
+    <version>19.0.0-SNAPSHOT</version>
+  </parent>
+
+  <groupId>com.gizmodata</groupId>
+  <artifactId>gizmosql-jdbc-driver</artifactId>
+  <packaging>jar</packaging>
+  <name>GizmoSQL JDBC Driver</name>
+  <description>JDBC driver for GizmoSQL, based on Arrow Flight SQL.</description>
+  <url>https://github.com/gizmodata/gizmosql-jdbc-driver</url>
+
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+
+  <developers>
+    <developer>
+      <name>GizmoData Team</name>
+      <email>info@gizmodata.com</email>
+      <organization>GizmoData LLC</organization>
+      <organizationUrl>https://gizmodata.com</organizationUrl>
+    </developer>
+  </developers>
+
+  <scm>
+    <connection>scm:git:git://github.com/gizmodata/gizmosql-jdbc-driver.git</connection>
+    <developerConnection>scm:git:ssh://github.com:gizmodata/gizmosql-jdbc-driver.git</developerConnection>
+    <url>https://github.com/gizmodata/gizmosql-jdbc-driver</url>
+  </scm>
+
+  <distributionManagement>
+    <repository>
+      <id>ossrh</id>
+      <url>https://s01.oss.sonatype.org/service/local/staging/deploy/maven2/</url>
+    </repository>
+    <snapshotRepository>
+      <id>ossrh</id>
+      <url>https://s01.oss.sonatype.org/content/repositories/snapshots</url>
+    </snapshotRepository>
+  </distributionManagement>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.arrow</groupId>
+      <artifactId>flight-sql-jdbc-core</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-jdk14</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>com.google.guava</groupId>
+      <artifactId>guava</artifactId>
+      <!-- Used for tests but need runtime scope. See MNG-4156 -->
+      <scope>runtime</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <!-- Shade replaces this JAR; never reuse its old dependency classes as input. -->
+          <forceCreation>true</forceCreation>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>flatten-maven-plugin</artifactId>
+        <version>1.6.0</version>
+        <configuration>
+          <flattenMode>ossrh</flattenMode>
+        </configuration>
+        <executions>
+          <execution>
+            <id>flatten</id>
+            <goals>
+              <goal>flatten</goal>
+            </goals>
+            <phase>process-resources</phase>
+          </execution>
+          <execution>
+            <id>flatten.clean</id>
+            <goals>
+              <goal>clean</goal>
+            </goals>
+            <phase>clean</phase>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>default-it</id>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>shade</goal>
+            </goals>
+            <phase>package</phase>
+            <configuration>
+              <shadedArtifactAttached>false</shadedArtifactAttached>
+              <createDependencyReducedPom>true</createDependencyReducedPom>
+              <minimizeJar>false</minimizeJar>
+              <artifactSet>
+                <includes>
+                  <include>*:*</include>
+                </includes>
+                <excludes>
+                  <!-- Source annotations -->
+                  <exclude>org.checkerframework:checker-qual</exclude>
+                  <exclude>org.codehaus.mojo:animal-sniffer-annotations</exclude>
+                  <exclude>javax.annotation:javax.annotation-api</exclude>
+                  <exclude>com.google.android:annotations</exclude>
+                  <exclude>com.google.errorprone:error_prone_annotations</exclude>
+                  <exclude>com.google.code.findbugs:jsr305</exclude>
+                  <exclude>com.google.j2objc:j2objc-annotations</exclude>
+                </excludes>
+              </artifactSet>
+              <relocations>
+                <relocation>
+                  <pattern>com.</pattern>
+                  <shadedPattern>org.apache.arrow.driver.jdbc.shaded.com.</shadedPattern>
+                  <excludes>
+                    <exclude>com.sun.**</exclude>
+                  </excludes>
+                </relocation>
+                <relocation>
+                  <pattern>org.</pattern>
+                  <shadedPattern>org.apache.arrow.driver.jdbc.shaded.org.</shadedPattern>
+                  <excludes>
+                    <exclude>org.apache.arrow.driver.jdbc.**</exclude>
+                    <!-- Avoid shading Flight JDBC Properties -->
+                    <exclude>org.apache.arrow.flight.name</exclude>
+                    <exclude>org.apache.arrow.flight.version</exclude>
+                    <exclude>org.apache.arrow.flight.jdbc-driver.name</exclude>
+                    <exclude>org.apache.arrow.flight.jdbc-driver.version</exclude>
+                  </excludes>
+                </relocation>
+                <relocation>
+                  <pattern>io.</pattern>
+                  <shadedPattern>org.apache.arrow.driver.jdbc.shaded.io.</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>net.</pattern>
+                  <shadedPattern>org.apache.arrow.driver.jdbc.shaded.net.</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>mozilla.</pattern>
+                  <shadedPattern>org.apache.arrow.driver.jdbc.shaded.mozilla.</shadedPattern>
+                </relocation>
+                <!-- Entries to relocate netty native libraries. Prefix has to match relocation prefix (dots replaced with underscore)  -->
+                <relocation>
+                  <pattern>META-INF.native.libnetty_</pattern>
+                  <shadedPattern>META-INF.native.liborg_apache_arrow_driver_jdbc_shaded_netty_</shadedPattern>
+                </relocation>
+                <relocation>
+                  <pattern>META-INF.native.netty_</pattern>
+                  <shadedPattern>META-INF.native.org_apache_arrow_driver_jdbc_shaded_netty_</shadedPattern>
+                </relocation>
+              </relocations>
+              <transformers>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"></transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/LICENSE.txt</resource>
+                  <file>src/shade/LICENSE.txt</file>
+                </transformer>
+                <transformer implementation="org.apache.maven.plugins.shade.resource.IncludeResourceTransformer">
+                  <resource>META-INF/NOTICE.txt</resource>
+                  <file>src/shade/NOTICE.txt</file>
+                </transformer>
+              </transformers>
+              <filters>
+                <filter>
+                  <artifact>org.apache.arrow:arrow-vector</artifact>
+                  <excludes>
+                    <exclude>codegen/**</exclude>
+                  </excludes>
+                </filter>
+                <filter>
+                  <artifact>org.apache.calcite.avatica:*</artifact>
+                  <excludes>
+                    <exclude>META-INF/services/java.sql.Driver</exclude>
+                    <exclude>META-INF/README.txt</exclude>
+                  </excludes>
+                </filter>
+                <filter>
+                  <artifact>*:*</artifact>
+                  <excludes>
+                    <exclude>**/*.SF</exclude>
+                    <exclude>**/*.RSA</exclude>
+                    <exclude>**/*.DSA</exclude>
+                    <!-- Requires some resource transformer -->
+                    <exclude>META-INF/native-image/</exclude>
+                    <exclude>META-INF/proguard/</exclude>
+                    <!-- Requires MSHADE-406 -->
+                    <exclude>META-INF/versions/</exclude>
+                    <exclude>**/*.proto</exclude>
+                    <exclude>**/module-info.class</exclude>
+                    <!-- Cleanup license -->
+                    <exclude>LICENSE.txt</exclude>
+                    <exclude>NOTICE.txt</exclude>
+                    <exclude>META-INF/*LICENSE*</exclude>
+                    <exclude>META-INF/*NOTICE*</exclude>
+                    <exclude>META-INF/license/*</exclude>
+                    <exclude>META-INF/licenses/**/*</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <profile>
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>3.3.1</version>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals>
+                  <goal>jar-no-fork</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <version>3.6.3</version>
+            <executions>
+              <execution>
+                <id>attach-javadocs</id>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+                <configuration>
+                  <sourcepath>${project.basedir}/../flight-sql-jdbc-core/src/main/java</sourcepath>
+                  <doclint>none</doclint>
+                  <failOnError>false</failOnError>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>3.2.4</version>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+                <phase>verify</phase>
+                <configuration>
+                  <gpgArguments>
+                    <arg>--pinentry-mode</arg>
+                    <arg>loopback</arg>
+                  </gpgArguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.6.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>true</autoPublish>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>
